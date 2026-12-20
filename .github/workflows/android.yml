@@ -21,34 +21,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract Android project ZIP
-        run: |
-          ZIP_FILE=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "No ZIP file found in repository root"
-            exit 1
-          fi
-          mkdir -p android-project
-          unzip -q "$ZIP_FILE" -d android-project
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Find Gradle project
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project ZIP
         run: |
-          GRADLE_FILE=$(find android-project -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "Gradle wrapper not found in ZIP"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$(dirname "$GRADLE_FILE")" >> $GITHUB_ENV
+          mkdir project
+          unzip -q ./*.zip -d project
 
       - name: Build APK
         run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle -p project/VendorLedger assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Vendor-Ledger-APK
-          path: android-project/**/build/outputs/apk/debug/*.apk
+          path: project/VendorLedger/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
